@@ -48,10 +48,10 @@ tension.
 | --- | --- | --- |
 | Threaded rod | M12, cut to length below | 1 |
 | Hex nut | M12, 19 AF x 10 | 3 |
-| Deep groove bearing | 32 x 12 x 10, rubber sealed | 1 |
+| Deep groove bearing | 32 x 12 x 10, rubber sealed, 2.5 race wall | 1 |
 | Steel tube | 16 OD x 13 ID, cut to length below | 1 |
-| Compression spring | 16 OD x 12 ID x 2 wire, cut to length below | 1 |
 | Nylon washer | 27.5 x 13.5 x 2.5 | 2 |
+| Compression spring | 16 OD x 12 ID x 2 wire, 3 pitch, cut from 76 mm stock | 1 |
 | Printed handle A, handle B, knob | | 1 each |
 
 Three nuts: one captive in handle A, one jam nut under it, one captive in the
@@ -65,19 +65,17 @@ drags on the bore. If your parts really are bolt heads, set `hex_af = 18` and
 ## Cut list
 
 Read the current numbers off the console. With the defaults
-(`bearing_count = 1`, `handle_a_nuts = 2`, `tube_len = 10`):
+(`handle_a_nuts = 2`, `tube_len = 10`):
 
 - M12 rod: **218 mm**
 - 16 mm tube: **10 mm**, one piece
-- Spring: **21 mm**, 7 coils
+- Spring: **21 mm**, 7 coils, leaving 55 mm of the 76 mm stock
 - Overall length: **228.3 mm** at the loosest setting
 - Handle A 40 x 100, handle B 40 x 100, knob 31.7 x 42.3
 
 Cut the rod last, after the handles are printed and measured.
 
-Adding the second bearing (`bearing_count = 2`) moves the seat 10 mm further
-down into handle B. The top of the stack does not move, so the rod, the knob
-and the overall length are all unchanged: only handle B is reprinted.
+The design uses **one** bearing. The second one you have is a spare.
 
 ## The bearing seat, and why the inner race is unsupported
 
@@ -172,32 +170,119 @@ What it does and does not do:
 Printed masses at 40 percent infill, for reference: handle A 70 g, handle B
 64 g, knob 16 g, whole tool about 420 g including the 178 g rod.
 
-## Printing
+## 3D printing
 
-| Part | Orientation | Notes |
+Written for a **0.4 mm nozzle in PLA+**, which is what the defaults assume.
+
+### 1. Export the STLs
+
+From the GUI, per part: open `wrist_trainer.scad`, set `part` in the
+Customizer, press **F6** to render, then **File > Export > Export as STL**.
+F5 is only a preview and will not export a solid mesh, so F6 first every time.
+
+From the command line, which is faster and cannot be got wrong:
+
+```sh
+for p in handle_a handle_b knob; do
+  openscad -o "$p.stl" -D "part=\"$p\"" wrist_trainer.scad
+done
+openscad -o testfit.stl -D 'part="testfit"' wrist_trainer.scad
+```
+
+`wrist_trainer.json` holds one Customizer set, `Defaults`, matching the
+hardware as supplied. Load it with `-p wrist_trainer.json -P Defaults` or from
+the Customizer panel to get back to a known state.
+
+Every export prints the cut list to the console. Keep the numbers from the run
+you actually printed, because the rod and tube lengths follow the parameters.
+
+The STLs are in millimetres at 1:1. Do not scale anything in the slicer: every
+fit in this model is an absolute clearance, so a 99 percent scale ruins them
+all.
+
+### 2. Print the fit coupons first
+
+`part = "testfit"` gives three small coupons, about ten minutes and a few
+grams, carrying the only fits that matter: a ring with handle B's bore, a stub
+at the knob plunger diameter, and a puck with handle A's nut pocket. Print them
+with the same filament, nozzle and settings you will use for the real parts,
+then check:
+
+| Check | Should feel like | If wrong |
 | --- | --- | --- |
-| Handle A | base on the bed, counterbore up | one small annular bridge over the nut pocket |
-| Handle B | spigot on the bed, bore up | no bridges, no overhangs, clutch face flat on the bed |
-| Knob | top face on the bed, spring pocket up | prints on a narrow ring, use a brim |
+| Bearing into the ring | pushes in with thumb pressure, stays put when the ring is inverted | change `press_fit` |
+| Stub into the ring | slides and turns freely, no rock or rattle | change `slide_fit` |
+| Nut into the puck | drops in without force, cannot rotate | change `nut_fit` |
 
-`part = "print"` lays all three out in these orientations.
+The stub and the bearing share that one bore, which is the whole reason the
+coupons exist: the same hole has to hold a bearing firmly and let the knob
+slide.
 
-The knob is printed top down so the helical spring seat faces upwards and needs
-no support. The cost is a first layer that is only a ring, hence the brim.
+Both the bearing and the sliding knob share that one bore, so it is worth
+getting right before committing to a 70 g print. Change the parameter and
+re-export. Do not file the part: the coupon exists so the model carries the
+correction, not your memory of it.
 
-Suggested settings: 0.2 mm layers, 5 perimeters, 40 percent infill or more.
-The handles are solid apart from the bores, so infill is what carries the clamp
-load: raise it rather than adding walls. PETG or ABS if the clutch warms up in
-use. PLA is fine to start with and is stiffer.
+### 3. Orientation
 
-Handle A's clutch face is printed as a bridge over the rod bore. If it comes
-out uneven, face it flat with sandpaper on a sheet of glass before assembly.
-Handle B's matching face is printed against the bed and needs nothing.
+`part = "print"` lays all three out correctly. Nothing needs support anywhere,
+so turn support generation off.
 
-Handle B's bore is modelled at bearing OD plus `press_fit` (0.1 mm), and the
-knob plunger at 0.4 mm under that. Print a short test ring first if your
-printer runs tight or loose and change `press_fit` rather than filing anything:
-the same bore has to take a firm bearing and a free-sliding knob.
+| Part | On the bed | Why |
+| --- | --- | --- |
+| Handle A | base down, counterbore up | one small annular bridge over the nut pocket |
+| Handle B | spigot down, bore up | no bridges or overhangs at all, and the clutch face is printed flat against the bed |
+| Knob | top face down, spring pocket up | keeps the helical spring seat facing upwards so it needs no support |
+
+Handle B's 45 degree flare and internal cone exist so this orientation works.
+Do not lay any part on its side: every bore would then need support, and the
+32.1 mm bore would print oval.
+
+The knob's first layer is only a ring about 300 mm2, so **give it a brim**. The
+other two have full-diameter first layers and do not need one.
+
+### 4. Slicer settings
+
+| Setting | Value | Why this one |
+| --- | --- | --- |
+| Nozzle | 0.4 mm | assumed by the wall thicknesses |
+| Layer height | 0.2 mm | 0.16 for the knob if you want the flutes crisper |
+| Perimeters | 5 | about 2.2 mm of solid wall |
+| Infill | 40 percent minimum, gyroid or cubic | see below |
+| Top / bottom layers | 5 | the clutch faces are top and bottom surfaces |
+| Nozzle temp | 210 to 225 C | PLA+ runs hotter than plain PLA |
+| Bed | 60 C | |
+| Cooling | full after the first few layers | helps the two annular bridges |
+| Seam position | aligned, not random | random leaves bumps down the sliding bore |
+| Supports | off | |
+| Scaling | 100 percent | |
+
+**Infill is structural here, not filler.** The handles are solid slugs apart
+from their bores, and the clamp load runs straight down the middle of handle A
+as compression. Raise infill rather than adding perimeters if you want it
+stronger. 40 percent is a floor, not a target: 60 percent or more costs little
+on parts this size and the tool feels better for the extra mass.
+
+Slow external perimeters over handle B's bore section if your printer tends to
+bulge, since that is the surface the knob slides on.
+
+### 5. Material
+
+PLA+ is a good choice and the stiffest of the easy options, which is what you
+want for a clutch: any flex in the handles is felt as sponginess.
+
+Its one real weakness here is **creep**. Any thermoplastic under a sustained
+compressive load slowly deforms, and this tool is designed to sit clamped. Back
+the knob off when you are not using it, and the setting stays repeatable for
+much longer. This is also why the bearing seat was widened, see above.
+
+Do not leave it in a hot car. PLA+ softens around 60 C and the clamp load will
+drive the bearing seat into the plastic. Print in PETG or ABS instead if that
+is a real risk, and expect to reprint the fit coupons: those materials shrink
+differently and the bore fits will move.
+
+About 150 g of filament for the set at 40 percent infill: handle A 70 g,
+handle B 64 g, knob 16 g.
 
 ## Assembly
 

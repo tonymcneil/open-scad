@@ -22,36 +22,38 @@
 // All dimensions in mm.
 
 /* [View] */
-part = "assembly";      // [assembly, handle_a, handle_b, knob, print]
+part = "assembly";      // [assembly, handle_a, handle_b, knob, print, testfit]
 show_hardware = true;
 cutaway = false;        // half section
 adjust = 0;             // 0 = spring free, 1 = spring solid, beyond = screw range
 
+// The next three groups are the hardware as supplied and measured. Change them
+// only if the part itself changes. One bearing is used; a second is not fitted.
 /* [Bearing] */
-bearing_od = 32;
+bearing_od = 32;        // rubber sealed precision bearing, 32 x 12 x 10
 bearing_id = 12;
 bearing_w = 10;
 bearing_wall = 2.5;     // race ring wall, sets which race the shoulder touches
-bearing_count = 1;      // a second one stacks under it for radial support only
 seal_clearance = 1;     // keeps the printed seat off the rubber seal
 
 /* [Rod, tube, spring] */
 rod_d = 12;             // M12 threaded rod
 rod_pitch = 1.75;       // M12 coarse, used to quote adjustment in turns
-tube_od = 16;           // steel tube, cut to length as the preload shim
+tube_od = 16;           // steel tube, 1.5 wall. Cut to length as the preload shim
 tube_id = 13;
 tube_len = 10;          // longer = more preload at the same knob position
 spring_od = 16;
 spring_id = 12;
 spring_wire_d = 2;
 spring_pitch = 3;
-spring_cut_len = 21;    // cut from the 76 mm stock
+spring_stock_len = 76;  // length as bought, the cut comes out of this
+spring_cut_len = 21;    // what to cut from it
 spring_hand = 1;        // 1 = right hand wound, -1 = left hand
 spring_G = 79300;       // N/mm2, music wire, for the force estimate only
 spring_ends = 1;        // coils lost to the ends. 1 for a plain cut end
 
 /* [Clutch and nuts] */
-washer_od = 27.5;       // nylon washers
+washer_od = 27.5;       // nylon washers, 27.5 x 13.5 x 2.5
 washer_id = 13.5;
 washer_t = 2.5;
 washer_count = 2;
@@ -98,7 +100,6 @@ race_outer_id  = bearing_od - 2 * bearing_wall;
 // balls and clamp the bearing solid.
 shoulder_d     = race_outer_id + seal_clearance;
 bearing_seat_d = bearing_od + press_fit;
-bearing_stack  = bearing_count * bearing_w;
 
 spring_coils     = floor(spring_cut_len / spring_pitch);
 spring_solid_len = spring_coils * spring_wire_d;
@@ -144,7 +145,7 @@ a_recess_z    = a_clutch_z - washer_lip;
 // knob plunges into what is left above. That is what keeps the knob narrower
 // than the handles without putting the spring on show.
 b_bore_above = spring_travel + knob_clearance + plunger_engage;
-b_bore_h     = bearing_stack + b_bore_above;
+b_bore_h     = bearing_w + b_bore_above;
 b_bearing_z  = handle_b_len - b_bore_h;           // outer race shoulder
 b_cone_h    = (shoulder_d - rod_hole) / 2;        // 45 degrees, self supporting
 b_cone_bot  = b_bearing_z - b_cone_h;
@@ -155,7 +156,7 @@ b_z           = a_recess_z + washer_stack - washer_lip;   // handle B tip face
 spigot_len    = handle_a_len + seam_gap - b_z;
 b_top_z       = b_z + handle_b_len;
 bearing_bot_z = b_z + b_bearing_z;
-tube_bot_z    = bearing_bot_z + bearing_stack;    // sits on the inner race
+tube_bot_z    = bearing_bot_z + bearing_w;        // sits on the inner race
 spring_bot_z  = tube_bot_z + tube_len;
 spring_top_free = spring_bot_z + spring_cut_len;
 
@@ -179,6 +180,7 @@ overall    = knob_z + knob_len;
 // These are the ones that silently produce an unbuildable print if a parameter
 // is pushed too far, so fail loudly instead.
 assert(washer_lip < washer_t, "washer_lip must be less than washer_t");
+assert(spring_cut_len <= spring_stock_len, "spring cut is longer than the stock");
 assert(spring_pocket_d > tube_od, "spring pocket must clear the tube");
 assert(b_cone_bot > washer_lip + 2, "handle B too short for the bearing pocket");
 assert(spigot_len > seam_gap, "handle B spigot does not reach into handle A");
@@ -346,8 +348,7 @@ module hardware() {
     color("Ivory") cut() translate([0, 0, a_recess_z])
         tube_mock(washer_stack, washer_od, washer_id);
 
-    color("Gainsboro") cut() for (i = [0 : bearing_count - 1])
-        translate([0, 0, bearing_bot_z + i * bearing_w]) bearing_mock();
+    color("Gainsboro") cut() translate([0, 0, bearing_bot_z]) bearing_mock();
 
     color("LightSteelBlue") cut() translate([0, 0, tube_bot_z])
         tube_mock(tube_len, tube_od, tube_id);
@@ -371,6 +372,24 @@ module assembly() {
     if (show_hardware) hardware();
 }
 
+// Two coupons carrying only the fits that matter, so they can be checked in
+// ten minutes rather than after a three hour print.
+module test_fit() {
+    difference() {                                    // handle B's bore
+        chamfered_cyl(handle_od, 12);
+        translate([0, 0, -0.01]) cylinder(d = bearing_seat_d, h = 12.02);
+    }
+    translate([handle_od + 6, 0, 0])                  // knob plunger, to try in it
+        chamfered_cyl(knob_od, 10);
+    translate([handle_od + knob_od + 12, 0, 0]) difference() {   // handle A's nut pocket
+        chamfered_cyl(hex_af + 9, hex_h + nut_fit + 2);
+        translate([0, 0, -0.01]) hex_prism(hex_af + nut_fit, hex_h + nut_fit + 0.01);
+        translate([0, 0, -0.01])
+            cylinder(d1 = hex_af + nut_fit + 2, d2 = hex_af + nut_fit, h = 1);
+        translate([0, 0, -0.01]) cylinder(d = rod_hole, h = hex_h + nut_fit + 2.02);
+    }
+}
+
 module print_layout() {
     gap = handle_od + 8;
     handle_a();
@@ -383,11 +402,13 @@ else if (part == "handle_a") cut() handle_a();
 else if (part == "handle_b") cut() handle_b();
 else if (part == "knob")     cut() knob();
 else if (part == "print")    print_layout();
+else if (part == "testfit")  test_fit();
 
 // ------------------------------------------------------------ cut list
 echo(str("CUT  M12 rod         : ", rod_len, " mm"));
 echo(str("CUT  16 mm tube      : ", tube_len, " mm, 1 piece"));
-echo(str("CUT  spring          : ", spring_cut_len, " mm, ", spring_coils, " coils"));
+echo(str("CUT  spring          : ", spring_cut_len, " mm, ", spring_coils,
+         " coils, leaving ", spring_stock_len - spring_cut_len, " mm of stock"));
 echo("---");
 echo(str("adjustment travel    : ", spring_travel, " mm = ",
          spring_travel / rod_pitch, " turns, solid at ", spring_solid_len, " mm"));
