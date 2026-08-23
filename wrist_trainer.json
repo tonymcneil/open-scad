@@ -1,0 +1,40 @@
+{
+    "fileFormatVersion": "1",
+    "parameterSets": {
+        "New set 1": {
+            "$fa": "2",
+            "$fs": "0.5",
+            "adjust": "1",
+            "bearing_count": "1",
+            "bearing_id": "12",
+            "bearing_od": "32",
+            "bearing_w": "10",
+            "cutaway": "true",
+            "flute_count": "12",
+            "flute_depth": "1",
+            "handle_a_len": "100",
+            "handle_od": "40",
+            "hex_af": "19",
+            "hex_h": "10",
+            "knob_floor_t": "2",
+            "knob_flute_count": "8",
+            "knob_flute_depth": "2",
+            "nut_fit": "0.40000000000000002",
+            "part": "assembly",
+            "press_fit": "0.10000000000000001",
+            "rod_d": "12",
+            "seam_gap": "2",
+            "show_hardware": "true",
+            "slide_fit": "0.40000000000000002",
+            "spigot_engage": "12",
+            "spring_od": "16",
+            "spring_wire_d": "1.6000000000000001",
+            "tube_id": "12.5",
+            "tube_od": "16",
+            "washer_count": "2",
+            "washer_id": "13",
+            "washer_od": "24",
+            "washer_t": "2"
+        }
+    }
+}
