@@ -27,10 +27,9 @@ twist the handles apart.
 Three details drive most of the design:
 
 **One bore in handle B does two jobs.** The bearing drops through it to its
-seat, and the knob plunges into what is left above. That is what lets the knob
-be *narrower* than the handles while the spring stays completely hidden. A
-telescoping joint needs a diameter difference somewhere, and putting it on the
-inside rather than the outside is what keeps the outline clean.
+seat, and the knob plunges into what is left above. A telescoping joint needs a
+diameter difference somewhere, and taking it on the inside keeps the knob
+*narrower* than the handles with the spring completely hidden.
 
 **Each captive nut is pulled against its pocket**, so it has to be inserted
 from the face the load does not come from. Handle A's nut loads upwards and
@@ -101,13 +100,11 @@ half of that, so roughly 1.5 kN:
 | This spring at solid | 67 N | 4 % |
 | A 1.5 Nm build (see below) | 704 N | 47 % |
 
-The part that was worth improving is the **printed** seat, not the bearing. The
-seat now starts at `race_outer_id + seal_clearance` (28 mm) instead of halfway
-across the race face, so it carries 2.0 mm of the 2.5 mm face instead of
-1.3 mm. Contact area goes from about 126 to 193 mm2, and the stress at 704 N
-drops from 5.6 to 3.6 MPa. Both are far under the strength of PLA, but the
-lower figure matters for creep, which is what actually limits plastic under a
-load left clamped for weeks.
+The printed seat is the part under real stress, not the bearing. It starts at
+`race_outer_id + seal_clearance` (28 mm), just outside the seal, so it carries
+2.0 mm of the 2.5 mm race face: about 193 mm2 of contact, and 3.6 MPa at 704 N.
+That is far under the strength of PLA, and the margin is there for creep, which
+is what actually limits plastic under a load left clamped for weeks.
 
 If you ever want it properly optimal, a 51100 series thrust bearing is the
 right part for pure axial load. It is not worth changing here: the deep groove
@@ -234,7 +231,10 @@ so turn support generation off.
 | Handle B | spigot down, bore up | no bridges or overhangs at all, and the clutch face is printed flat against the bed |
 | Knob | top face down, spring pocket up | keeps the helical spring seat facing upwards so it needs no support |
 
-Handle B's 45 degree flare and internal cone exist so this orientation works.
+Handle B's flare and internal cone are shaped so this orientation works. The
+flare is a smoothstep blend from the spigot up to full diameter: it leaves both
+cylinders tangentially, so there is no step or lip at either end, and its
+steepest point is 45 degrees so it still prints unsupported.
 Do not lay any part on its side: every bore would then need support, and the
 32.1 mm bore would print oval.
 
@@ -274,7 +274,7 @@ want for a clutch: any flex in the handles is felt as sponginess.
 Its one real weakness here is **creep**. Any thermoplastic under a sustained
 compressive load slowly deforms, and this tool is designed to sit clamped. Back
 the knob off when you are not using it, and the setting stays repeatable for
-much longer. This is also why the bearing seat was widened, see above.
+much longer. It is also why the bearing seat is as wide as the seal allows.
 
 Do not leave it in a hot car. PLA+ softens around 60 C and the clamp load will
 drive the bearing seat into the plastic. Print in PETG or ABS instead if that

@@ -149,7 +149,7 @@ b_bore_h     = bearing_w + b_bore_above;
 b_bearing_z  = handle_b_len - b_bore_h;           // outer race shoulder
 b_cone_h    = (shoulder_d - rod_hole) / 2;        // 45 degrees, self supporting
 b_cone_bot  = b_bearing_z - b_cone_h;
-b_flare_h   = (handle_od - spigot_od) / 2;        // 45 degrees out to full width
+b_flare_h   = 1.5 * (handle_od - spigot_od) / 2;  // steepest point is 45 degrees
 
 // ------------------------------------------------------------ derived: assembly
 b_z           = a_recess_z + washer_stack - washer_lip;   // handle B tip face
@@ -196,12 +196,25 @@ module hex_prism(af, h) {
     cylinder(d = af / cos(30), h = h, $fn = 6);
 }
 
-// Chamfers both ends so no edge needs cleaning up off the bed.
-module chamfered_cyl(d, h, c = 1) {
+// Chamfer each end independently. An end that meets another surface takes 0,
+// so the two do not leave a step where they join.
+module chamfered_cyl(d, h, c1 = 1, c2 = 1) {
     hull() {
-        translate([0, 0, c]) cylinder(d = d, h = h - 2 * c);
-        cylinder(d = d - 2 * c, h = h);
+        cylinder(d = d - 2 * c1, h = 0.01);
+        translate([0, 0, c1]) cylinder(d = d, h = h - c1 - c2);
+        translate([0, 0, h - 0.01]) cylinder(d = d - 2 * c2, h = 0.01);
     }
+}
+
+// Blends one diameter into another with a smoothstep profile. Its slope is zero
+// at both ends, so it leaves each cylinder tangentially with no visible break,
+// and peaks at 45 degrees in the middle so it still prints unsupported.
+function flare_r(d1, d2, t) = (d1 + (d2 - d1) * t * t * (3 - 2 * t)) / 2;
+module smooth_flare(d1, d2, h, steps = 48) {
+    rotate_extrude() polygon(concat(
+        [[0, 0]],
+        [for (i = [0 : steps]) [flare_r(d1, d2, i / steps), h * i / steps]],
+        [[0, h]]));
 }
 
 module flutes(z0, z1, r_out, n, depth) {
@@ -254,13 +267,13 @@ module handle_a() {
 module handle_b() {
     difference() {
         union() {
-            chamfered_cyl(spigot_od, spigot_len, 0.8);
+            chamfered_cyl(spigot_od, spigot_len, 0.8, 0);
             // flare clears handle A's rim before it reaches full width, so the
             // part prints spigot down with no overhang anywhere
             translate([0, 0, spigot_len])
-                cylinder(d1 = spigot_od, d2 = handle_od, h = b_flare_h);
+                smooth_flare(spigot_od, handle_od, b_flare_h);
             translate([0, 0, spigot_len + b_flare_h])
-                chamfered_cyl(handle_od, handle_b_len - spigot_len - b_flare_h);
+                chamfered_cyl(handle_od, handle_b_len - spigot_len - b_flare_h, 0, 1);
         }
 
         flutes(spigot_len + b_flare_h + 6, b_bearing_z - 2,
