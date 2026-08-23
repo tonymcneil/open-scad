@@ -32,7 +32,8 @@ bearing_od = 32;
 bearing_id = 12;
 bearing_w = 10;
 bearing_wall = 2.5;     // race ring wall, sets which race the shoulder touches
-bearing_count = 2;      // stacked. The lower one is radial only, see README
+bearing_count = 1;      // a second one stacks under it for radial support only
+seal_clearance = 1;     // keeps the printed seat off the rubber seal
 
 /* [Rod, tube, spring] */
 rod_d = 12;             // M12 threaded rod
@@ -59,6 +60,8 @@ clutch_mu = 0.2;        // nylon on nylon, estimate only
 target_torque = 1.5;    // Nm you want at the top of the range, see the echo
 hex_af = 19;            // M12 nut across flats
 hex_h = 10;             // M12 nut height
+handle_a_nuts = 2;      // 2 puts a jam nut under the captive one, see README
+socket_bore = 26;       // counterbore that lets a 19 mm socket reach the jam nut
 
 /* [Handles] */
 handle_od = 40;
@@ -70,13 +73,11 @@ flute_count = 12;
 flute_depth = 1.2;
 
 /* [Knob] */
-knob_skirt = true;      // skirt telescopes over handle B and hides the spring
-knob_skirt_wall = 3;
-knob_overlap = 6;       // skirt still on handle B at the loosest setting
 knob_floor_t = 3;
-knob_clearance = 5;     // gap left under the knob shoulder when the spring is solid
+knob_clearance = 5;     // gap left over the bearing when the spring is solid
+plunger_engage = 5;     // plunger still in the bore at the loosest setting
 knob_flute_count = 8;
-knob_flute_depth = 2;
+knob_flute_depth = 1.5;
 
 /* [Fit] */
 slide_fit = 0.4;        // printed bore over a clearance part
@@ -92,11 +93,12 @@ $fs = 0.5;
 rod_hole       = rod_d + slide_fit;
 race_inner_od  = bearing_id + 2 * bearing_wall;
 race_outer_id  = bearing_od - 2 * bearing_wall;
-shoulder_d     = (race_outer_id + bearing_od) / 2;   // lands on the outer race only
+// As far in as the seal allows, so the seat carries as much of the outer race
+// face as it can. It must never reach the inner race: that would bypass the
+// balls and clamp the bearing solid.
+shoulder_d     = race_outer_id + seal_clearance;
 bearing_seat_d = bearing_od + press_fit;
 bearing_stack  = bearing_count * bearing_w;
-bearing_sink   = 0.4;                                // races kept below the top face
-bearing_pocket_h = bearing_stack + bearing_sink;
 
 spring_coils     = floor(spring_cut_len / spring_pitch);
 spring_solid_len = spring_coils * spring_wire_d;
@@ -131,12 +133,19 @@ spring_od_needed = [for (od = [spring_od : 0.5 : 60]) if (fit_force(od) >= targe
 // ------------------------------------------------------------ derived: handle A
 spigot_od     = handle_od - 6.6;
 counterbore_d = spigot_od + spigot_fit;
-a_nut_top     = hex_h + nut_fit;                  // pocket ceiling, takes the pull
+a_jam_h       = handle_a_nuts > 1 ? hex_h + 1 : 0;   // room to run the jam nut up
+a_nut_bot     = a_jam_h;
+a_nut_top     = a_nut_bot + hex_h + nut_fit;      // pocket ceiling, takes the pull
 a_clutch_z    = handle_a_len - spigot_engage;
 a_recess_z    = a_clutch_z - washer_lip;
 
 // ------------------------------------------------------------ derived: handle B
-b_bearing_z = handle_b_len - bearing_pocket_h;    // outer race shoulder
+// One bore does both jobs: the bearing drops through it to its seat, and the
+// knob plunges into what is left above. That is what keeps the knob narrower
+// than the handles without putting the spring on show.
+b_bore_above = spring_travel + knob_clearance + plunger_engage;
+b_bore_h     = bearing_stack + b_bore_above;
+b_bearing_z  = handle_b_len - b_bore_h;           // outer race shoulder
 b_cone_h    = (shoulder_d - rod_hole) / 2;        // 45 degrees, self supporting
 b_cone_bot  = b_bearing_z - b_cone_h;
 b_flare_h   = (handle_od - spigot_od) / 2;        // 45 degrees out to full width
@@ -146,23 +155,20 @@ b_z           = a_recess_z + washer_stack - washer_lip;   // handle B tip face
 spigot_len    = handle_a_len + seam_gap - b_z;
 b_top_z       = b_z + handle_b_len;
 bearing_bot_z = b_z + b_bearing_z;
-tube_bot_z    = bearing_bot_z + bearing_stack;
+tube_bot_z    = bearing_bot_z + bearing_stack;    // sits on the inner race
 spring_bot_z  = tube_bot_z + tube_len;
 spring_top_free = spring_bot_z + spring_cut_len;
 
-// The solid spring is the real end of travel, so the step from skirt bore to
-// spring pocket must stay clear of handle B's top face. If it ever landed, the
-// knob would clamp and rub on the rotating handle instead of driving the spring.
-knob_recess_h = spring_bot_z + spring_solid_len - b_top_z - knob_clearance;
-knob_bore_d   = handle_od + 0.6;
-knob_skirt_h  = knob_skirt
-                ? (spring_top_free - knob_recess_h) - (b_top_z - knob_overlap) : 0;
-knob_od       = knob_skirt ? knob_bore_d + 2 * knob_skirt_wall : handle_od;
-knob_nut_z    = knob_skirt_h + knob_recess_h + knob_floor_t;
-knob_void_h   = spring_travel + knob_clearance + 2;    // rod runs up past the nut
+// The solid spring is the real end of travel, so the pocket is sized to leave
+// knob_clearance over the bearing at that point. Nothing else stops the knob.
+knob_od       = bearing_seat_d - slide_fit;
+knob_recess_h = tube_len + spring_solid_len - knob_clearance;
+knob_nut_z    = knob_recess_h + knob_floor_t;
+knob_void_h   = spring_travel + 3;                // rod runs up past the nut
 knob_len      = knob_nut_z + hex_h + nut_fit + knob_void_h;
+knob_insert   = spring_travel + plunger_engage;   // deepest the plunger ever goes
 
-knob_z0        = spring_top_free - knob_recess_h - knob_skirt_h;   // loosest
+knob_z0        = spring_top_free - knob_recess_h;   // loosest
 spring_len_now = spring_cut_len - adjust * spring_travel;
 knob_z         = knob_z0 - adjust * spring_travel;
 
@@ -173,13 +179,15 @@ overall    = knob_z + knob_len;
 // These are the ones that silently produce an unbuildable print if a parameter
 // is pushed too far, so fail loudly instead.
 assert(washer_lip < washer_t, "washer_lip must be less than washer_t");
-assert(knob_recess_h >= 3,
-       "spring pocket too shallow: raise tube_len or spring_cut_len");
 assert(spring_pocket_d > tube_od, "spring pocket must clear the tube");
 assert(b_cone_bot > washer_lip + 2, "handle B too short for the bearing pocket");
 assert(spigot_len > seam_gap, "handle B spigot does not reach into handle A");
 assert(knob_void_h > spring_travel + 2, "knob void must clear the rod at solid");
-assert(knob_clearance > 0, "knob shoulder must stay clear of handle B");
+assert(knob_clearance > 0, "knob plunger must stay clear of the bearing");
+assert(knob_recess_h >= 3, "spring pocket too shallow: raise tube_len");
+assert(shoulder_d > race_inner_od, "seat must clear the inner race or it clamps the balls");
+assert(shoulder_d < bearing_od, "seat must land on the outer race");
+assert(spring_pocket_d < knob_od - 4, "knob wall too thin around the spring");
 
 // ------------------------------------------------------------ helpers
 module hex_prism(af, h) {
@@ -221,8 +229,12 @@ module handle_a() {
 
         flutes(8, a_clutch_z - 2, handle_od / 2, flute_count, flute_depth);
 
-        translate([0, 0, -0.01]) hex_prism(hex_af + nut_fit, a_nut_top + 0.01);
-        translate([0, 0, -0.01])
+        // jam nut sits in a plain bore so it can be turned up against the
+        // captive one, which the hex pocket holds still
+        if (handle_a_nuts > 1)
+            translate([0, 0, -0.01]) cylinder(d = socket_bore, h = a_jam_h + 0.01);
+        translate([0, 0, a_nut_bot]) hex_prism(hex_af + nut_fit, hex_h + nut_fit);
+        translate([0, 0, a_nut_bot - 0.01])
             cylinder(d1 = hex_af + nut_fit + 2, d2 = hex_af + nut_fit, h = 1);
 
         translate([0, 0, a_nut_top - 0.01])
@@ -257,8 +269,7 @@ module handle_b() {
             cylinder(d = rod_hole, h = b_cone_bot - washer_lip + 0.02);
         translate([0, 0, b_cone_bot])
             cylinder(d1 = rod_hole, d2 = shoulder_d, h = b_cone_h);
-        translate([0, 0, b_bearing_z])
-            cylinder(d = bearing_seat_d, h = bearing_pocket_h + 1);
+        translate([0, 0, b_bearing_z]) cylinder(d = bearing_seat_d, h = b_bore_h + 1);
         translate([0, 0, handle_b_len - 0.8])
             cylinder(d1 = bearing_seat_d, d2 = bearing_seat_d + 1.6, h = 0.81);
     }
@@ -272,19 +283,20 @@ module knob() {
         difference() {
             chamfered_cyl(knob_od, knob_len);
 
-            flutes(4, knob_len - 4, knob_od / 2, knob_flute_count, knob_flute_depth);
+            // only the part that never enters the bore is fluted, the rest has
+            // to stay round to slide
+            flutes(knob_insert + 2, knob_len - 3,
+                   knob_od / 2, knob_flute_count, knob_flute_depth);
 
-            if (knob_skirt) translate([0, 0, -0.01])
-                cylinder(d = knob_bore_d, h = knob_skirt_h + 0.01);
-            translate([0, 0, knob_skirt_h])
+            translate([0, 0, -0.01])
                 cylinder(d = spring_pocket_d, h = knob_recess_h + 0.01);
-            translate([0, 0, knob_skirt_h + knob_recess_h])
+            translate([0, 0, knob_recess_h])
                 cylinder(d = rod_hole, h = knob_floor_t + 0.02);
             translate([0, 0, knob_nut_z])
                 hex_prism(hex_af + nut_fit, knob_len - knob_nut_z + 1);
         }
 
-        translate([0, 0, knob_skirt_h + knob_recess_h]) mirror([0, 0, 1])
+        translate([0, 0, knob_recess_h]) mirror([0, 0, 1])
             spring_ramp(rod_hole, spring_pocket_d, spring_pitch, -spring_hand);
     }
 }
@@ -326,7 +338,9 @@ module nut_mock() {
 module hardware() {
     color("Silver") cut() translate([0, 0, rod_bottom]) cylinder(d = rod_d, h = rod_len);
 
-    color("DarkSlateGray") cut() translate([0, 0, nut_fit]) nut_mock();
+    color("DarkSlateGray") cut() translate([0, 0, a_nut_bot + nut_fit]) nut_mock();
+    if (handle_a_nuts > 1)
+        color("DarkSlateGray") cut() translate([0, 0, a_jam_h - hex_h]) nut_mock();
     color("DarkSlateGray") cut() translate([0, 0, knob_z + knob_nut_z]) nut_mock();
 
     color("Ivory") cut() translate([0, 0, a_recess_z])
@@ -358,7 +372,7 @@ module assembly() {
 }
 
 module print_layout() {
-    gap = knob_od + 8;
+    gap = handle_od + 8;
     handle_a();
     translate([gap, 0, 0]) handle_b();
     translate([2 * gap, 0, knob_len]) rotate([180, 0, 0]) knob();
