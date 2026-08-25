@@ -150,6 +150,9 @@ b_bearing_z  = handle_b_len - b_bore_h;           // outer race shoulder
 b_cone_h    = (shoulder_d - rod_hole) / 2;        // 45 degrees, self supporting
 b_cone_bot  = b_bearing_z - b_cone_h;
 b_flare_h   = 1.5 * (handle_od - spigot_od) / 2;  // steepest point is 45 degrees
+// Wall left between a flute floor and the bearing bore. The ring above the
+// shoulder carries no clamp load, so this only has to survive grip torque.
+b_ring_wall = (handle_od - bearing_seat_d) / 2 - flute_depth;
 
 // ------------------------------------------------------------ derived: assembly
 b_z           = a_recess_z + washer_stack - washer_lip;   // handle B tip face
@@ -190,6 +193,7 @@ assert(knob_recess_h >= 3, "spring pocket too shallow: raise tube_len");
 assert(shoulder_d > race_inner_od, "seat must clear the inner race or it clamps the balls");
 assert(shoulder_d < bearing_od, "seat must land on the outer race");
 assert(spring_pocket_d < knob_od - 4, "knob wall too thin around the spring");
+assert(b_ring_wall >= 2, "handle B wall too thin: reduce flute_depth or raise handle_od");
 
 // ------------------------------------------------------------ helpers
 module hex_prism(af, h) {
@@ -276,7 +280,9 @@ module handle_b() {
                 chamfered_cyl(handle_od, handle_b_len - spigot_len - b_flare_h, 0, 1);
         }
 
-        flutes(spigot_len + b_flare_h + 6, b_bearing_z - 2,
+        // runs past the bearing shoulder to the top face: everything above the
+        // shoulder is an unloaded sleeve around the knob
+        flutes(spigot_len + b_flare_h + 2, handle_b_len - 3,
                handle_od / 2, flute_count, flute_depth);
 
         translate([0, 0, -0.01]) cylinder(d = washer_pocket_d, h = washer_lip + 0.01);
