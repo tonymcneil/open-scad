@@ -1,5 +1,9 @@
 # Lamp shade
 
+<img src="lamp_shade.png" alt="Lamp shade with the default ripples pattern" width="320">
+
+The default shade, with the `ripples` pattern.
+
 A tapered, open tube lamp shade for spiral vase mode printing, with optional surface patterns. The shade slides down over a lamp shade frame. You then glue it to the metal ring of the frame.
 
 The model is a solid body. In spiral vase mode, the slicer prints one wall along the outer surface. The inside of that wall is equal to the frame diameters.
@@ -16,6 +20,7 @@ The default dimensions are:
 ## Files
 
 - `lamp_shade.scad`: the parametric model.
+- `lamp_shade.png`: the picture at the top of this README.
 
 The repository does not keep STL files. Make them with the commands below.
 

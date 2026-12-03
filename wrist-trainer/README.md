@@ -1,5 +1,10 @@
 # Cylindrical wrist strength trainer
 
+<img src="wrist_trainer.png" alt="Wrist trainer assembly and cutaway" width="300">
+
+Left: the assembly. Right: a cutaway that shows the rod, the spring, the
+bearing and the nuts.
+
 A parametric OpenSCAD model. Two coaxial handles turn against each other. Two
 nylon washers between them make the resistance. A knob on an M12 rod compresses
 a spring, and the spring sets the clamp force.
