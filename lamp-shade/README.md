@@ -1,8 +1,8 @@
 # Lamp shade
 
-<img src="lamp_shade.png" alt="Lamp shade with the default ripples pattern" width="320">
+<img src="lamp_shade.png" alt="Lamp shade with the default corrugated pattern" width="320">
 
-The default shade, with the `ripples` pattern.
+The default shade, with the `corrugated` pattern.
 
 A tapered, open tube lamp shade for spiral vase mode printing, with optional surface patterns. The shade slides down over a lamp shade frame. You then glue it to the metal ring of the frame.
 
@@ -47,7 +47,7 @@ Each render writes these values to the console:
 
 ## Patterns
 
-A pattern moves the surface outward from the plain shade, by 0 to `amplitude`. It never moves the surface inward, so the wall does not touch the frame between the rings. The pattern fades out at the top and bottom edges, so both edges are round. At the bottom edge there is a plain band. Glue this band to the frame ring.
+A pattern moves the surface outward from the plain shade, by 0 to `amplitude` (`corrugated`: by 0 to 2 × `corrugation_height`). It never moves the surface inward, so the wall does not touch the frame between the rings. The pattern fades out at the top and bottom edges, so both edges are round. At the bottom edge there is a plain band. Glue this band to the frame ring.
 
 | `pattern` | Description | Parameters that apply |
 | --- | --- | --- |
@@ -56,19 +56,34 @@ A pattern moves the surface outward from the plain shade, by 0 to `amplitude`. I
 | `drape` | Vertical folds, as in hanging fabric. | `around_count` |
 | `twist` | Ribs that turn around the shade from the bottom to the top. | `around_count`, `twist` |
 | `quilted` | A diamond pattern of bumps and dimples. | `around_count`, `wave_length` |
+| `corrugated` | Small vertical waves near each other, with a slight spiral from the bottom to the top. Each crest and each trough has a random size. This is the default. | `corrugation_height`, `corrugation_spacing`, `corrugation_twist` |
 
 These parameters apply to all patterns:
 
 | Parameter | Default | Description |
 | --- | --- | --- |
-| `amplitude` | `3` | Depth of the pattern, in mm. |
-| `randomness` | `0.5` | Natural variation, from 0 to 1. With 0, the pattern is regular. With a higher value, the pattern moves up, down and around, and its depth changes. |
+| `amplitude` | `3` | Depth of the pattern, in mm. Not for `corrugated`. |
+| `randomness` | `0.5` | Natural variation, from 0 to 1. With 0, the pattern is regular. With a higher value, the pattern moves up, down and around, and its depth changes. For `corrugated`, each crest and each trough also gets a random size, from (1 - `randomness`) × `corrugation_height` to `corrugation_height`. |
 | `seed` | `1` | Number for the random variation. Each number gives a different shade. The same number always gives the same shade. |
 | `plain_bottom` | `8` | Height of the plain band at the bottom edge, in mm. |
 | `plain_top` | `0` | Height of the plain band at the top edge, in mm. |
 | `blend_length` | `20` | Height in which the pattern fades in from each plain band, in mm. |
 
 To get a different variation of the same pattern, change only `seed`.
+
+### Corrugated pattern
+
+| Parameter | Default | Description |
+| --- | --- | --- |
+| `corrugation_height` | `2` | Largest height of a crest above the middle of the waves, and largest depth of a trough below it, in mm. |
+| `corrugation_spacing` | `5` | Distance from one crest to the next, around the shade at half height, in mm. |
+| `corrugation_twist` | `30` | Rotation of the crests from the bottom edge to the top edge, in degrees. A negative value turns the crests in the opposite direction. |
+
+The middle of the waves is `corrugation_height` outside the plain shade. Thus the deepest trough touches the plain shade, and the highest crest is 2 × `corrugation_height` outside it. With the default values, the surface goes from 2 mm above to 2 mm below the middle of the waves.
+
+A whole number of waves goes around the shade, so the distance from crest to crest is a little larger at the bottom and smaller at the top. The console shows the number of waves and the distance at each edge. With the default values, there are 106 waves, 5.4 mm apart at the bottom and 4.6 mm apart at the top.
+
+Each crest and each trough has its own random size. The size also changes slowly along the length of the crest.
 
 ## Other parameters
 
@@ -83,7 +98,8 @@ To get a different variation of the same pattern, change only `seed`.
 | `around_count` | `16` | Number of folds, ribs or bumps around the shade. |
 | `wave_length` | `30` | Vertical distance from one crest to the next, in mm. |
 | `twist` | `90` | Rotation of the ribs from the bottom edge to the top edge, in degrees. |
-| `facets` | `360` | Number of segments around the circumference. |
+| `facets` | `360` | Number of segments around the circumference. For `corrugated`, the number of segments is a multiple of the number of waves, and is not less than `facets`. |
+| `segments_per_wave` | `12` | Smallest number of segments in each wave, for `corrugated`. A larger value gives smoother crests and a larger file. |
 | `row_step` | `2` | Vertical distance between mesh rows, in mm. A smaller value gives a smoother pattern and a larger file. |
 | `max_overhang` | `35` | Wall angle from vertical, in degrees, above which the console gives a warning. |
 
@@ -104,5 +120,6 @@ CAUTION: Do not scale the model in the slicer. Scaling changes the inner diamete
 
 ## Limits
 
-- In vase mode, each layer must sit on the layer below. Keep the steepest wall angle below 35 degrees. A larger `amplitude` or `randomness`, or a shorter `wave_length`, makes the wall steeper.
+- In vase mode, each layer must sit on the layer below. Keep the steepest wall angle below 35 degrees. A larger `amplitude` or `randomness`, or a shorter `wave_length`, makes the wall steeper. For `corrugated`, a larger `corrugation_twist` or `corrugation_height`, or a smaller `corrugation_spacing`, makes the wall steeper.
+- With the `corrugated` pattern, the wall in each layer is approximately 1.5 to 2 times as long as a plain wall. Thus the print takes longer.
 - The top and bottom edges must be flat. Vase mode cannot print a wavy edge.

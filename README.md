@@ -6,7 +6,7 @@ Parametric OpenSCAD models for 3D printing. Each design is in its own folder. Th
 
 | Design | Description |
 | --- | --- |
-| [Lamp shade](lamp-shade/) | A tapered, open tube lamp shade for spiral vase mode printing. It slides down over an existing lamp shade frame. You can add a surface pattern: ripples, drape, twist or quilted. |
+| [Lamp shade](lamp-shade/) | A tapered, open tube lamp shade for spiral vase mode printing. It slides down over an existing lamp shade frame. You can add a surface pattern: corrugated, ripples, drape, twist or quilted. |
 | [Wrist trainer](wrist-trainer/) | A cylindrical wrist strength trainer. Two handles turn against each other, and nylon washers between them make the resistance. A knob on an M12 rod compresses a spring to set the resistance. |
 
 ## Make an STL
