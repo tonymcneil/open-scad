@@ -76,8 +76,10 @@ the TPU ring.
 | Printed handle A, handle B, knob, plate | PLA+ | 1 each |
 | Printed TPU ring | TPU 95A | 1 |
 
-Use a nyloc nut in the knob, or the setting can change in use. The design uses
-one bearing. The second bearing is a spare.
+Use a nyloc nut in the knob. Its nylon ring makes the nut stiff to turn, so
+that the setting does not change in use. It does not lock the knob: you can
+turn the knob by hand to change the setting. The design uses one bearing. The
+second bearing is a spare.
 
 ## Cut list
 
